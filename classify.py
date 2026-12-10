@@ -180,11 +180,13 @@ def classify():
                 logits_coarse = logits.squeeze()
                 logits = torch.matmul(attn_weight, logits)
                 logits = logits.squeeze()
-                logits = mask_attn(logits_coarse, logits, h, w, attn_weight)
+                if not args.no_dmar:
+                    logits = mask_attn(logits_coarse, logits, h, w, attn_weight)
 
                 logits_max = torch.max(logits, dim=0)[0]
                 logits_max = logits_max[:NUM_CLASSES]
-                logits_max = cwr(logits, logits_max, h, w, image, text_features)
+                if not args.no_cwr:
+                    logits_max = cwr(logits, logits_max, h, w, image, text_features)
                 logits_max = logits_max.cpu().numpy()
             pred_label_id.append(logits_max)
     
@@ -244,6 +246,8 @@ if __name__ == "__main__":
     parser.add_argument('--split_file', type=str, default='./datasets/VOC2007/ImageSets/Main/test.txt')
     parser.add_argument('--model_path', type=str, default='ViT-B/16')
     parser.add_argument('--save_file', action="store_true")
+    parser.add_argument('--no_dmar', action="store_true", help="ablation: disable the DMAR module")
+    parser.add_argument('--no_cwr', action="store_true", help="ablation: disable the CWR module")
     args = parser.parse_args()
     
     if args.dataset in ['voc2007', 'voc2012']:
@@ -283,6 +287,7 @@ if __name__ == "__main__":
     model_type = "clip"
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print("device:", device)
+    print("DMAR:", "off" if args.no_dmar else "on", "| CWR:", "off" if args.no_cwr else "on")
     print('================================================\n')
     model, _ = clip.load(args.model_path, device=device)
     model.eval()
