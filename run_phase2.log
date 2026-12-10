@@ -1,0 +1,17 @@
+===== agg_mean START 20:25:03 =====
+===== agg_mean DONE 20:36:13 =====
+===== agg_topk10 START 20:36:13 =====
+===== agg_topk10 DONE 20:49:38 =====
+===== agg_topk20 START 20:49:38 =====
+===== agg_topk20 DONE 21:02:55 =====
+===== agg_topk50 START 21:02:55 =====
+===== agg_topk50 DONE 21:16:08 =====
+===== layer0 START 21:16:08 =====
+===== layer0 DONE 21:29:38 =====
+===== layer4 START 21:29:38 =====
+===== layer4 DONE 21:42:13 =====
+===== layer6 START 21:42:13 =====
+===== layer6 DONE 21:55:51 =====
+===== layer10 START 21:55:51 =====
+===== layer10 DONE 22:09:37 =====
+===== ALL DONE =====
