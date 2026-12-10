@@ -163,7 +163,7 @@ def classify():
                 if args.dataset == 'cocostuff':
                     attn_weight = torch.stack(attn_weight, dim=0)[:-1]
                 else:
-                    attn_weight = torch.stack(attn_weight, dim=0)[8:-1]
+                    attn_weight = torch.stack(attn_weight, dim=0)[args.layer_start:-1]
                 
                 attn_cnt = attn_vote > thres0
                 attn_cnt = attn_cnt.float()
@@ -183,7 +183,13 @@ def classify():
                 if not args.no_dmar:
                     logits = mask_attn(logits_coarse, logits, h, w, attn_weight)
 
-                logits_max = torch.max(logits, dim=0)[0]
+                if args.agg == 'mean':
+                    logits_max = torch.mean(logits, dim=0)
+                elif args.agg == 'topk':
+                    k = min(args.topk, logits.shape[0])
+                    logits_max = torch.topk(logits, k=k, dim=0)[0].mean(dim=0)
+                else:
+                    logits_max = torch.max(logits, dim=0)[0]
                 logits_max = logits_max[:NUM_CLASSES]
                 if not args.no_cwr:
                     logits_max = cwr(logits, logits_max, h, w, image, text_features)
@@ -248,6 +254,9 @@ if __name__ == "__main__":
     parser.add_argument('--save_file', action="store_true")
     parser.add_argument('--no_dmar', action="store_true", help="ablation: disable the DMAR module")
     parser.add_argument('--no_cwr', action="store_true", help="ablation: disable the CWR module")
+    parser.add_argument('--agg', type=str, default='max', choices=['max', 'mean', 'topk'], help="patch 聚合方式: max/mean/topk")
+    parser.add_argument('--topk', type=int, default=20, help="topk 聚合时取前 k 个 patch 取平均")
+    parser.add_argument('--layer_start', type=int, default=8, help="注意力层选择的起始层 [layer_start:-1]")
     args = parser.parse_args()
     
     if args.dataset in ['voc2007', 'voc2012']:
@@ -287,7 +296,10 @@ if __name__ == "__main__":
     model_type = "clip"
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print("device:", device)
-    print("DMAR:", "off" if args.no_dmar else "on", "| CWR:", "off" if args.no_cwr else "on")
+    print("DMAR:", "off" if args.no_dmar else "on",
+          "| CWR:", "off" if args.no_cwr else "on",
+          "| agg:", args.agg,
+          "| layer_start:", args.layer_start)
     print('================================================\n')
     model, _ = clip.load(args.model_path, device=device)
     model.eval()
