@@ -207,7 +207,20 @@ def classify():
     
     predictions = torch.tensor(pred_label_id)
     labels = torch.tensor(gt_one_hot)
-    
+
+    # dump 每图各类分数 + 真实标签，供离线阈值敏感性 / 逐类错误分析
+    if args.dump_scores:
+        out_dir = './results_phase4'
+        os.makedirs(out_dir, exist_ok=True)
+        _names = class_names_voc if args.dataset in ['voc2007', 'voc2012'] else class_names_coco
+        np.savez(
+            os.path.join(out_dir, '{}_scores.npz'.format(args.dataset)),
+            scores=predictions.cpu().numpy().astype(np.float32),
+            labels=labels.cpu().numpy().astype(np.int8),
+            class_names=np.array(_names)
+        )
+        print('>>> dumped scores -> {}/{}_scores.npz'.format(out_dir, args.dataset))
+
     # compute AP
     ap = compute_AP(predictions, labels)
     print('================================================')
@@ -257,6 +270,7 @@ if __name__ == "__main__":
     parser.add_argument('--agg', type=str, default='max', choices=['max', 'mean', 'topk'], help="patch 聚合方式: max/mean/topk")
     parser.add_argument('--topk', type=int, default=20, help="topk 聚合时取前 k 个 patch 取平均")
     parser.add_argument('--layer_start', type=int, default=8, help="注意力层选择的起始层 [layer_start:-1]")
+    parser.add_argument('--dump_scores', action="store_true", help="dump 每图各类分数与标签到 npz，供离线阈值/错误分析")
     args = parser.parse_args()
     
     if args.dataset in ['voc2007', 'voc2012']:
